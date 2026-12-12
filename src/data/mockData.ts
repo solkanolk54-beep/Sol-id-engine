@@ -1,4 +1,4 @@
-import { Animal, WeightLog, HealthRecord, BreedingRecord } from '../types/schema';
+import { Animal, WeightLog, HealthRecord, BreedingRecord, ScheduledHealthTask } from '../types/schema';
 
 export const INITIAL_ANIMALS: Animal[] = [
   // ELITE SIRES
@@ -500,3 +500,51 @@ export const INITIAL_BREEDING_RECORDS: BreedingRecord[] = [
     notes: 'فحص بالصدى (إيكوغرافي) إيجابي، الجنين سليم ومعدل ضربات القلب طبيعي.',
   },
 ];
+
+export const INITIAL_SCHEDULED_TASKS: ScheduledHealthTask[] = [
+  {
+    id: 'st-01',
+    animal_id: 'sol-oj-001', // Al-Baroud
+    type: 'vaccine',
+    title: 'تلقيح الجدري السنوي وتنشيط التسمم المعوي',
+    description: 'جرعة التنشيط السنوية الإجبارية للفحول قبل موسم التكاثر الخريفي.',
+    due_date: '2026-10-14', // Overdue relative to 2026-10-27
+    status: 'pending',
+    priority: 'critical',
+    created_at: '2026-09-15T08:00:00.000Z',
+  },
+  {
+    id: 'st-02',
+    animal_id: 'sol-oj-099', // Al-Hazil
+    type: 'vet_check',
+    title: 'فحص بيطري إكلينيكي لمتابعة الالتهاب الرئوي',
+    description: 'فحص التسمع الرئوي ومسحة المخاط والوزن لتقرير إمكانية التصفية أو العلاج.',
+    due_date: '2026-10-20', // Overdue by 7 days
+    status: 'pending',
+    priority: 'high',
+    created_at: '2026-10-01T08:00:00.000Z',
+  },
+  {
+    id: 'st-03',
+    animal_id: 'sol-rb-014', // Al-Sultan (Rembi)
+    type: 'deworming',
+    title: 'تجريع مضاد طفيليات خريفي (إيفرمكتين فموي)',
+    description: 'وقاية روتينية من الديدان الرئوية والمعوية بعد هطول أمطار الخريف.',
+    due_date: '2026-10-23', // Overdue by 4 days
+    status: 'pending',
+    priority: 'medium',
+    created_at: '2026-10-05T08:00:00.000Z',
+  },
+  {
+    id: 'st-04',
+    animal_id: 'sol-oj-082', // Al-Raad
+    type: 'vet_check',
+    title: 'فحص النمو الهيكلي وسلامة القوائم (مرشح فحل)',
+    description: 'تقييم بيطري وراثي معتمد لهيكل الصدر وعضلات الفخذ.',
+    due_date: '2026-11-02', // Upcoming in 6 days
+    status: 'pending',
+    priority: 'medium',
+    created_at: '2026-10-20T08:00:00.000Z',
+  },
+];
+

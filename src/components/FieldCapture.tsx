@@ -6,6 +6,7 @@ import {
   BreedingRecord,
   HealthRecordType,
   PregnancyStatus,
+  HealthAlertNotification,
 } from '../types/schema';
 import {
   calculateADG,
@@ -50,6 +51,8 @@ interface FieldCaptureProps {
   }) => void;
   scaleConnected: boolean;
   onSelectAnimalForDetails: (animal: Animal) => void;
+  alerts?: HealthAlertNotification[];
+  onOpenNotifications?: () => void;
 }
 
 export const FieldCapture: React.FC<FieldCaptureProps> = ({
@@ -63,6 +66,8 @@ export const FieldCapture: React.FC<FieldCaptureProps> = ({
   onAddNewBorns,
   scaleConnected,
   onSelectAnimalForDetails,
+  alerts = [],
+  onOpenNotifications,
 }) => {
   // Search or selected animal state
   const [searchQuery, setSearchQuery] = useState('');
@@ -440,6 +445,30 @@ export const FieldCapture: React.FC<FieldCaptureProps> = ({
                   </span>
                 </div>
               )}
+
+              {/* Animal Specific Overdue Alerts Notice */}
+              {alerts.filter((a) => a.animalId === currentAnimal.id && a.isOverdue).map((al) => (
+                <div
+                  key={al.id}
+                  className="mt-2 p-2.5 bg-rose-950/70 border border-rose-600/60 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs"
+                >
+                  <div className="flex items-center gap-2 text-rose-300">
+                    <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping flex-shrink-0" />
+                    <span>
+                      <strong>تنبيه متأخر:</strong> {al.title} (متأخر {al.daysOverdue} يوم)
+                    </span>
+                  </div>
+                  {onOpenNotifications && (
+                    <button
+                      type="button"
+                      onClick={onOpenNotifications}
+                      className="text-stone-950 bg-rose-400 hover:bg-rose-300 font-bold px-2.5 py-1 rounded-lg text-[11px] transition-colors whitespace-nowrap"
+                    >
+                      تنفيذ الآن ↗
+                    </button>
+                  )}
+                </div>
+              ))}
             </div>
           </div>
         </div>

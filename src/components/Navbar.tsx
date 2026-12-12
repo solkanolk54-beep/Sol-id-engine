@@ -1,5 +1,5 @@
 import React from 'react';
-import { Smartphone, LayoutDashboard, Dna, Recycle, Users, Plus, RefreshCw, Radio } from 'lucide-react';
+import { Smartphone, LayoutDashboard, Dna, Recycle, Users, Plus, RefreshCw, Radio, Bell } from 'lucide-react';
 
 interface NavbarProps {
   activeView: 'capture' | 'overview' | 'pedigree' | 'circular' | 'herd';
@@ -9,6 +9,8 @@ interface NavbarProps {
   scaleConnected: boolean;
   onToggleScale: () => void;
   animalsCount: number;
+  notificationsCount: number;
+  onOpenNotifications: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -19,6 +21,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   scaleConnected,
   onToggleScale,
   animalsCount,
+  notificationsCount,
+  onOpenNotifications,
 }) => {
   return (
     <header className="sticky top-0 z-40 bg-stone-900/95 backdrop-blur border-b border-stone-800 text-stone-100">
@@ -126,6 +130,20 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <Radio className={`w-3.5 h-3.5 ${scaleConnected ? 'animate-pulse text-teal-400' : 'text-stone-500'}`} />
               <span>{scaleConnected ? 'BLE Scale: Online' : 'BLE Scale: Emulate'}</span>
+            </button>
+
+            {/* Notification Bell Button */}
+            <button
+              onClick={onOpenNotifications}
+              title="مركز التنبيهات البيطرية والمواعيد"
+              className="relative p-2 text-stone-300 hover:text-white hover:bg-stone-800 rounded-xl transition-colors"
+            >
+              <Bell className="w-5 h-5 text-stone-300 hover:text-emerald-400" />
+              {notificationsCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-rose-500 text-stone-950 font-black text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-mono border-2 border-stone-900 animate-pulse">
+                  {notificationsCount}
+                </span>
+              )}
             </button>
 
             {/* Add Animal Button */}

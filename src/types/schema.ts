@@ -59,6 +59,38 @@ export interface HealthRecord {
   administered_by: string;
 }
 
+export type NotificationPriority = 'critical' | 'high' | 'medium' | 'info';
+
+export interface ScheduledHealthTask {
+  id: string;
+  animal_id: string;
+  type: HealthRecordType | 'lambing';
+  title: string;
+  description?: string;
+  due_date: string; // YYYY-MM-DD
+  status: 'pending' | 'completed' | 'dismissed';
+  priority: NotificationPriority;
+  created_at: string;
+  completed_at?: string;
+}
+
+export interface HealthAlertNotification {
+  id: string;
+  taskId?: string;
+  animalId: string;
+  animalTag: string;
+  animalName?: string;
+  breed: Breed;
+  type: HealthRecordType | 'lambing';
+  title: string;
+  dueDate: string;
+  daysOverdue: number; // positive number of days past due
+  isOverdue: boolean;
+  isDueSoon: boolean; // within 7 days
+  priority: NotificationPriority;
+  suggestedAction: string;
+}
+
 export type PregnancyStatus = 'suspected' | 'confirmed' | 'delivered' | 'failed';
 
 export interface BreedingRecord {

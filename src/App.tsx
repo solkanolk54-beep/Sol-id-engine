@@ -1,17 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Animal,
   WeightLog,
   HealthRecord,
   BreedingRecord,
   GeneticCategory,
+  ScheduledHealthTask,
+  HealthAlertNotification,
 } from './types/schema';
 import {
   INITIAL_ANIMALS,
   INITIAL_WEIGHT_LOGS,
   INITIAL_HEALTH_RECORDS,
   INITIAL_BREEDING_RECORDS,
+  INITIAL_SCHEDULED_TASKS,
 } from './data/mockData';
+import { evaluateHealthAlerts } from './engine/notifications';
 import { Navbar } from './components/Navbar';
 import { FieldCapture } from './components/FieldCapture';
 import { OverviewAnalytics } from './components/OverviewAnalytics';
@@ -20,10 +24,16 @@ import { CircularEconomy } from './components/CircularEconomy';
 import { HerdTable } from './components/HerdTable';
 import { AnimalDetailModal } from './components/AnimalDetailModal';
 import { NewAnimalModal } from './components/NewAnimalModal';
+import { NotificationsDrawer } from './components/NotificationsDrawer';
+import { HealthAlertBanner } from './components/HealthAlertBanner';
 
 export default function App() {
   // Navigation active view: default to 'capture' for field mobile readiness
   const [activeView, setActiveView] = useState<'capture' | 'overview' | 'pedigree' | 'circular' | 'herd'>('capture');
+
+  // Notifications Drawer & Banner states
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState<boolean>(false);
+  const [isBannerDismissed, setIsBannerDismissed] = useState<boolean>(false);
 
   // Simulated IoT / BLE smart scale state
   const [scaleConnected, setScaleConnected] = useState<boolean>(true);
@@ -69,6 +79,20 @@ export default function App() {
     }
   });
 
+  const [scheduledTasks, setScheduledTasks] = useState<ScheduledHealthTask[]>(() => {
+    try {
+      const saved = localStorage.getItem('solid_scheduled_tasks');
+      return saved ? JSON.parse(saved) : INITIAL_SCHEDULED_TASKS;
+    } catch {
+      return INITIAL_SCHEDULED_TASKS;
+    }
+  });
+
+  // Dynamic evaluation of all veterinary and vaccination health alerts
+  const alerts: HealthAlertNotification[] = useMemo(() => {
+    return evaluateHealthAlerts(animals, healthRecords, breedingRecords, scheduledTasks);
+  }, [animals, healthRecords, breedingRecords, scheduledTasks]);
+
   // Sync to localStorage
   useEffect(() => {
     try {
@@ -102,6 +126,14 @@ export default function App() {
     }
   }, [breedingRecords]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem('solid_scheduled_tasks', JSON.stringify(scheduledTasks));
+    } catch (e) {
+      console.warn('LocalStorage save failed:', e);
+    }
+  }, [scheduledTasks]);
+
   // Reset to initial demo data
   const handleResetData = () => {
     if (window.confirm('هل تريد استعادة البيانات التجريبية الأولية لمنظومة SOL-ID؟')) {
@@ -109,10 +141,12 @@ export default function App() {
       localStorage.removeItem('solid_weight_logs');
       localStorage.removeItem('solid_health_records');
       localStorage.removeItem('solid_breeding_records');
+      localStorage.removeItem('solid_scheduled_tasks');
       setAnimals(INITIAL_ANIMALS);
       setWeightLogs(INITIAL_WEIGHT_LOGS);
       setHealthRecords(INITIAL_HEALTH_RECORDS);
       setBreedingRecords(INITIAL_BREEDING_RECORDS);
+      setScheduledTasks(INITIAL_SCHEDULED_TASKS);
     }
   };
 
@@ -262,6 +296,45 @@ export default function App() {
     );
   };
 
+  // Complete / resolve a health alert (one-click action)
+  const handleCompleteAlert = (alert: HealthAlertNotification, notes?: string, cost?: number) => {
+    // 1. If linked to scheduled task, mark completed
+    if (alert.taskId) {
+      setScheduledTasks((prev) =>
+        prev.map((t) =>
+          t.id === alert.taskId
+            ? { ...t, status: 'completed', completed_at: new Date().toISOString() }
+            : t
+        )
+      );
+    }
+    // 2. Add as a HealthRecord
+    const newHealthRecord: HealthRecord = {
+      record_id: `hr-${Date.now().toString(36)}`,
+      animal_id: alert.animalId,
+      recorded_at: new Date().toISOString(),
+      type: alert.type === 'lambing' ? 'treatment' : alert.type,
+      title: alert.title,
+      description: notes || `تنفيذ الإجراء المتأخر عبر مركز التنبيهات: ${alert.suggestedAction}`,
+      cost_dzd: cost || (alert.type === 'vaccine' ? 450 : alert.type === 'deworming' ? 250 : 1500),
+      administered_by: 'د. سمير البيطري / مسؤول الحظيرة',
+    };
+    setHealthRecords((prev) => [newHealthRecord, ...prev]);
+  };
+
+  // Schedule new veterinary task
+  const handleScheduleNewTask = (task: Omit<ScheduledHealthTask, 'id' | 'created_at' | 'status'>) => {
+    const newTask: ScheduledHealthTask = {
+      ...task,
+      id: `st-${Date.now().toString(36)}`,
+      status: 'pending',
+      created_at: new Date().toISOString(),
+    };
+    setScheduledTasks((prev) => [newTask, ...prev]);
+  };
+
+  const overdueCount = alerts.filter((a) => a.isOverdue).length;
+
   return (
     <div className="min-h-screen bg-stone-950 text-stone-100 flex flex-col font-sans selection:bg-emerald-600 selection:text-white" dir="rtl">
       {/* Global Navbar */}
@@ -273,7 +346,18 @@ export default function App() {
         scaleConnected={scaleConnected}
         onToggleScale={() => setScaleConnected(!scaleConnected)}
         animalsCount={animals.filter((a) => a.status === 'Active').length}
+        notificationsCount={overdueCount}
+        onOpenNotifications={() => setIsNotificationsOpen(true)}
       />
+
+      {/* Prominent Overdue Health Alert Banner */}
+      {!isBannerDismissed && (
+        <HealthAlertBanner
+          alerts={alerts}
+          onOpenDrawer={() => setIsNotificationsOpen(true)}
+          onDismiss={() => setIsBannerDismissed(true)}
+        />
+      )}
 
       {/* Main View Router */}
       <main className="flex-1 pb-16">
@@ -289,6 +373,8 @@ export default function App() {
             onAddNewBorns={handleAddNewBorns}
             scaleConnected={scaleConnected}
             onSelectAnimalForDetails={(a) => setSelectedAnimalForDetails(a)}
+            alerts={alerts}
+            onOpenNotifications={() => setIsNotificationsOpen(true)}
           />
         )}
 
@@ -368,6 +454,17 @@ export default function App() {
           onAddAnimal={handleAddAnimal}
         />
       )}
+
+      {/* Notifications & Overdue Health Drawer */}
+      <NotificationsDrawer
+        isOpen={isNotificationsOpen}
+        onClose={() => setIsNotificationsOpen(false)}
+        alerts={alerts}
+        animals={animals}
+        onCompleteAlert={handleCompleteAlert}
+        onSelectAnimalForDetails={(a) => setSelectedAnimalForDetails(a)}
+        onScheduleNewTask={handleScheduleNewTask}
+      />
     </div>
   );
 }
